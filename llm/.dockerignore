@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+.pdf_work/
+.env
+index.html
