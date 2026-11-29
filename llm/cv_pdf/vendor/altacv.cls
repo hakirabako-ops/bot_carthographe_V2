@@ -68,11 +68,11 @@
 
 % v1.7.2 Add simpleicons to provide X icon
 % v1.7.3 But first check if the package files exist
-% Apex : TeX Live de Debian 12 fournit la version pdfTeX mais PAS simpleiconsglyphs-xeluatex.tex
-% → XeLaTeX échouait. On ne charge simpleicons que si les deux fichiers existent (icône X facultative).
-\IfFileExists{simpleiconsglyphs-pdftex.tex}{%
-  \IfFileExists{simpleiconsglyphs-xeluatex.tex}{\RequirePackage{simpleicons}}{}%
-}{}
+% Apex : simpleicons désactivé. Sous XeLaTeX (Docker, TeX Live Debian 12) sa police « SimpleIcons »
+% n'est pas trouvée par fontspec → « The font "SimpleIcons" cannot be found » et le CV ne compile pas.
+% Elle ne sert qu'à l'icône X (\xtwitter), que nos modèles n'utilisent pas ; altacv retombe alors
+% automatiquement sur l'icône Twitter de fontawesome5 (voir \ifcsdef{simpleicon@xicon} plus bas).
+% \IfFileExists{simpleiconsglyphs-pdftex.tex}{\RequirePackage{simpleicons}}{}
 
 % v1.7.3 Use iftex for easier access to \iftutex
 \RequirePackage{iftex}
