@@ -68,7 +68,11 @@
 
 % v1.7.2 Add simpleicons to provide X icon
 % v1.7.3 But first check if the package files exist
-\IfFileExists{simpleiconsglyphs-pdftex.tex}{\RequirePackage{simpleicons}}{}
+% Apex : TeX Live de Debian 12 fournit la version pdfTeX mais PAS simpleiconsglyphs-xeluatex.tex
+% → XeLaTeX échouait. On ne charge simpleicons que si les deux fichiers existent (icône X facultative).
+\IfFileExists{simpleiconsglyphs-pdftex.tex}{%
+  \IfFileExists{simpleiconsglyphs-xeluatex.tex}{\RequirePackage{simpleicons}}{}%
+}{}
 
 % v1.7.3 Use iftex for easier access to \iftutex
 \RequirePackage{iftex}
