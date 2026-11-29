@@ -6,7 +6,9 @@ sinon le premier PDF demandé en production prendrait plusieurs minutes.
 Usage : python warmup_tectonic.py
 """
 
-from cv_pdf.render import compile_pdf, render_letter_tex, render_tex
+import sys
+
+from cv_pdf.render import CvPdfCompileError, compile_pdf, render_letter_tex, render_tex
 
 PERSONAL = {
     "full_name": "Awa Diop",
@@ -46,13 +48,25 @@ CV = {
     "languages": [{"name": "Français", "level": "Courant"}, {"name": "Anglais", "level": "B2"}],
 }
 
+def _try(label: str, tex: str) -> bool:
+    try:
+        pdf = compile_pdf(tex, timeout_s=900)
+        print(f"OK  {label} : {len(pdf)} octets")
+        return True
+    except CvPdfCompileError as e:
+        # Affiche l'erreur LaTeX réelle dans le journal de construction (Render, Docker…)
+        print(f"ÉCHEC {label} : {e}\n----- fin du journal LaTeX -----\n{e.stderr_tail}\n--------------------------------")
+        return False
+
+
 if __name__ == "__main__":
+    ok = True
     for lang in ("fr", "en"):
-        pdf = compile_pdf(render_tex(CV, lang), timeout_s=900)
-        print(f"CV {lang} : {len(pdf)} octets")
-        pdf = compile_pdf(
+        ok &= _try(f"CV {lang}", render_tex(CV, lang))
+        ok &= _try(
+            f"Lettre {lang}",
             render_letter_tex(PERSONAL, "Orange Sénégal", "Dakar", ["Paragraphe un.", "Paragraphe deux."], lang),
-            timeout_s=900,
         )
-        print(f"Lettre {lang} : {len(pdf)} octets")
-    print("Cache tectonic prêt.")
+    if not ok:
+        sys.exit(1)
+    print("Génération PDF opérationnelle.")

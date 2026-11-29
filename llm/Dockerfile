@@ -10,7 +10,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # Paquets LaTeX utilisés par les modèles (altacv, moderncv, fontawesome5, paracol, tcolorbox…)
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      texlive-xetex texlive-latex-extra texlive-fonts-extra texlive-lang-french lmodern fontconfig \
+      texlive-xetex texlive-latex-recommended texlive-latex-extra texlive-pictures \
+      texlive-fonts-recommended texlive-fonts-extra texlive-lang-french texlive-plain-generic \
+      lmodern fontconfig \
  && rm -rf /var/lib/apt/lists/* /usr/share/doc/* \
  && fc-cache -f
 

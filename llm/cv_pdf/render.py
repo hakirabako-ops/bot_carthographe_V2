@@ -137,6 +137,21 @@ def _engine_commands(tmpdir: str) -> list[list[str]]:
     return [[_resolve_tectonic_bin(), "main.tex", "--outdir", tmpdir]]
 
 
+def _latex_error_excerpt(tmpdir: str) -> str:
+    """Lignes « ! … » du main.log (la vraie erreur LaTeX) + leur contexte, pour le diagnostic."""
+    log = Path(tmpdir) / "main.log"
+    if not log.exists():
+        return ""
+    lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    out: list[str] = []
+    for i, line in enumerate(lines):
+        if line.startswith("!") or "not found" in line:
+            out.extend(lines[max(0, i - 1) : i + 4])
+            if len(out) > 40:
+                break
+    return ("[main.log]\n" + "\n".join(out) + "\n[...]\n") if out else ""
+
+
 def compile_pdf(tex_source: str, timeout_s: int = 120) -> bytes:
     # Pas dans /tmp : un tectonic installé en snap a son propre /tmp isolé et ne verrait pas le fichier.
     work_root = Path(os.environ.get("PDF_WORK_DIR") or Path(__file__).resolve().parent.parent / ".pdf_work")
@@ -171,7 +186,7 @@ def compile_pdf(tex_source: str, timeout_s: int = 120) -> bytes:
         if result.returncode != 0:
             raise CvPdfCompileError(
                 "Échec de la compilation LaTeX du CV.",
-                stderr_tail=((result.stderr or "") + (result.stdout or ""))[-2000:],
+                stderr_tail=_latex_error_excerpt(tmpdir) + ((result.stderr or "") + (result.stdout or ""))[-1500:],
             )
 
         pdf_path = Path(tmpdir) / "main.pdf"
