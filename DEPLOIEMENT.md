@@ -6,7 +6,7 @@ Architecture en production :
 Navigateur ──► Vercel (front Next.js)
                  ├─ /backend/*  ──► Render « apex-back »  (Express)  ──► Supabase
                  └─ /api/llm/*  ──► Render « apex-llm »   (Flask, Docker) ──► Groq, Supabase
-Render « apex-scraper » (cron, lundi 6h) ──► senjob / emploi.ci ──► Supabase
+GitHub Actions « Scraper hebdomadaire » (lundi 6h) ──► senjob / emploi.ci ──► Supabase
 ```
 
 Le navigateur ne parle qu'au front. Le front vérifie la connexion de l'utilisateur avant
@@ -39,25 +39,34 @@ git branch -M main
 git push -u origin main
 ```
 
-## 3. Render — back, service IA et scraper
+## 3. Render — back et service IA (offre gratuite)
 
-1. render.com → **New → Blueprint** → choisir le dépôt. Render lit `render.yaml` et crée les 3 services.
+1. render.com → **New → Blueprint** → choisir le dépôt. Render lit `render.yaml` et crée les 2 services
+   en offre **Free** (aucune carte bancaire nécessaire). Donner un nom au Blueprint (ex. `apex-ai`).
 2. Renseigner les valeurs demandées (celles de ton `.env`) :
 
-| Variable | apex-back | apex-llm | apex-scraper |
-|---|:-:|:-:|:-:|
-| `SUPABASE_URL` | ✓ | ✓ | ✓ |
-| `SUPABASE_SERVICE_KEY` | ✓ | ✓ | ✓ |
-| `GROQ_API_KEY` | | ✓ | ✓ |
-| `TAVILY_API_KEY` | | ✓ | |
-| `LLM_INTERNAL_SECRET` | | ✓ | |
-| `FRONTEND_ORIGINS` (URL Vercel) | ✓ | | |
-| `ADMIN_EMAIL` | ✓ | | |
+| Variable | apex-back | apex-llm |
+|---|:-:|:-:|
+| `SUPABASE_URL` | ✓ | ✓ |
+| `SUPABASE_SERVICE_KEY` | ✓ | ✓ |
+| `GROQ_API_KEY` | | ✓ |
+| `TAVILY_API_KEY` | | ✓ |
+| `LLM_INTERNAL_SECRET` | | ✓ |
+| `FRONTEND_ORIGINS` (URL Vercel) | ✓ | |
+| `ADMIN_EMAIL` | ✓ | |
 
 3. Noter les URL publiques des services, par ex. `https://apex-back.onrender.com` et `https://apex-llm.onrender.com`.
 
 > La première construction d'`apex-llm` est longue (installation de TeX Live). Elle compile un CV
 > d'exemple : si elle échoue, la génération de PDF est cassée — regarder le journal de construction.
+
+## 3 bis. GitHub Actions — scraper hebdomadaire (gratuit)
+
+Le fichier `.github/workflows/scraper.yml` lance le scraper chaque lundi à 6h (UTC).
+
+1. GitHub → ton dépôt → **Settings → Secrets and variables → Actions → New repository secret** :
+   `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GROQ_API_KEY` (mêmes valeurs que ton `.env`).
+2. Onglet **Actions** → « Scraper hebdomadaire » → **Run workflow** pour un premier passage manuel.
 
 ## 4. Vercel — front
 
@@ -80,11 +89,15 @@ Laisser `NEXT_PUBLIC_BACKEND_URL` **vide** (le front relaie `/backend/*`).
 - [ ] Inscription, connexion, déconnexion
 - [ ] Chat : Apex répond
 - [ ] Analyse CV : compétences détectées
-- [ ] Offres : l'onglet « Offres du marché » est rempli (lancer `apex-scraper` manuellement la 1ʳᵉ fois : Render → apex-scraper → *Trigger Run*)
+- [ ] Offres : l'onglet « Offres du marché » est rempli (1ʳᵉ fois : GitHub → Actions → Scraper hebdomadaire → *Run workflow*)
 - [ ] Préparer une candidature → télécharger CV et lettre en PDF
 - [ ] Sécurité : `https://<apex-llm>/chat` appelé directement répond **403**
 
 ## Bon à savoir
+
+- **Offre gratuite Render** : chaque service se met en **veille après 15 min sans visite** ; la visite suivante
+  attend ~1 min le réveil (le chat semblera lent la première fois). 512 Mo de mémoire par service.
+  Pour un lancement public sans attente, passer `apex-back` et `apex-llm` en plan *Starter* (~7 $/mois chacun).
 
 - **Groq gratuit** : ~8 000 tokens/minute → un ou deux utilisateurs actifs à la fois. Pour un vrai lancement,
   passer au *Dev Tier* et augmenter `GROQ_TPM_LIMIT` sur `apex-llm`.

@@ -1,5 +1,7 @@
-# Blueprint Render : back (Express), service IA (Flask/Docker) et scraper hebdomadaire.
-# Le front (Next.js) est déployé sur Vercel (voir DEPLOIEMENT.md).
+# Blueprint Render (offre GRATUITE) : back (Express) et service IA (Flask/Docker).
+# Le front (Next.js) est sur Vercel, le scraper hebdomadaire sur GitHub Actions (voir DEPLOIEMENT.md).
+# Offre gratuite : les services se mettent en veille après 15 min sans visite ;
+# la première requête suivante prend ~1 min (réveil).
 # Les valeurs « sync: false » sont à saisir dans le tableau de bord Render (jamais dans ce fichier).
 
 services:
@@ -8,7 +10,7 @@ services:
     name: apex-back
     runtime: node
     rootDir: back
-    plan: starter
+    plan: free
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /health
@@ -40,7 +42,7 @@ services:
     runtime: docker
     rootDir: llm
     dockerfilePath: ./Dockerfile
-    plan: starter
+    plan: free
     healthCheckPath: /health
     envVars:
       - key: GROQ_API_KEY
@@ -57,22 +59,3 @@ services:
         sync: false          # MÊME valeur que sur Vercel
       - key: GROQ_TPM_LIMIT
         value: "8000"        # à augmenter si tu passes au Dev Tier de Groq
-
-  # ── Scraper : chaque lundi à 6h (UTC) ────────────────────────────────────────
-  - type: cron
-    name: apex-scraper
-    runtime: python
-    rootDir: scraper
-    plan: starter
-    schedule: "0 6 * * 1"
-    buildCommand: pip install -r requirements.txt
-    startCommand: python run_all.py
-    envVars:
-      - key: PYTHON_VERSION
-        value: "3.12.7"
-      - key: SUPABASE_URL
-        sync: false
-      - key: SUPABASE_SERVICE_KEY
-        sync: false
-      - key: GROQ_API_KEY
-        sync: false
